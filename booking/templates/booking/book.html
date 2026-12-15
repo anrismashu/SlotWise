@@ -1,0 +1,47 @@
+{% extends "booking/base.html" %}
+{% block title %}Book {{ business.name }} — SlotWise{% endblock %}
+
+{% block content %}
+<div class="card">
+  <a href="{% url 'web-home' %}" class="muted">&larr; All venues</a>
+  <h1 style="margin:0.4rem 0;">{{ business.name }}</h1>
+  <p class="muted" style="margin:0;">
+    All times shown in <strong>{{ business.timezone }}</strong> &middot;
+    Free cancellation up to {{ business.cancellation_hours }} hours before start.
+  </p>
+</div>
+
+<div class="card">
+  <form id="slot-picker-form"
+        hx-get="{% url 'web-book-slots' business.slug %}"
+        hx-trigger="load, change"
+        hx-target="#slots-container"
+        hx-indicator="#slots-loading">
+    <div class="form-row">
+      <div>
+        <label for="service">Service</label>
+        <select id="service" name="service">
+          {% for svc in services %}
+            <option value="{{ svc.id }}">{{ svc.name }} ({{ svc.duration_minutes }} min — ₹{{ svc.price_display }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="resource">Resource</label>
+        <select id="resource" name="resource">
+          {% for res in resources %}
+            <option value="{{ res.id }}">{{ res.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="date">Date</label>
+        <input id="date" type="date" name="date" value="{{ default_date }}" />
+      </div>
+    </div>
+  </form>
+
+  <p id="slots-loading" class="htmx-indicator muted" style="margin-top:1rem;">Checking live availability...</p>
+  <div id="slots-container"></div>
+</div>
+{% endblock %}

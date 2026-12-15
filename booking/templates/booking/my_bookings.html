@@ -1,0 +1,37 @@
+{% extends "booking/base.html" %}
+{% block title %}My Bookings — SlotWise{% endblock %}
+
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+  <h1 style="margin:0;">My Bookings</h1>
+  <a href="{% url 'web-home' %}" class="btn">Book Another Slot</a>
+</div>
+
+{% if items %}
+  {% for item in items %}
+    <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
+      <div>
+        <div style="display:flex;align-items:center;gap:0.6rem;margin-bottom:0.3rem;">
+          <strong>{{ item.obj.resource.business.name }}</strong>
+          <span class="badge badge-{{ item.obj.status }}">{{ item.obj.get_status_display }}</span>
+        </div>
+        <div>{{ item.obj.service.name }} &middot; {{ item.obj.resource.name }}</div>
+        <div class="muted">{{ item.local_date }} &middot; {{ item.local_time }} ({{ item.timezone }}) &middot; ₹{{ item.price_display }}</div>
+      </div>
+      <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
+        <a href="{% url 'web-booking-ics' item.obj.pk %}" class="btn btn-outline">Download .ics</a>
+        {% if item.obj.status == "CONFIRMED" %}
+          <form method="post" action="{% url 'web-booking-cancel' item.obj.pk %}" style="margin:0;">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger">Cancel</button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+  {% endfor %}
+{% else %}
+  <div class="card">
+    <p class="muted" style="margin:0;">You haven't made any bookings yet. <a href="{% url 'web-home' %}">Browse venues</a> to reserve your first slot.</p>
+  </div>
+{% endif %}
+{% endblock %}

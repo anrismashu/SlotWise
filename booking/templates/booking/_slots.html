@@ -1,0 +1,33 @@
+{% if error %}
+  <p class="muted" style="margin-top:1rem;">{{ error }}</p>
+{% elif slots %}
+  <h3 style="margin:1.2rem 0 0.3rem 0;">
+    Free slots on {{ selected_day|date:"D, d M Y" }} ({{ business.timezone }})
+  </h3>
+  {% if not user.is_authenticated %}
+    <p class="muted" style="margin:0 0 0.8rem 0;">
+      <a href="{% url 'web-login' %}?next={% url 'web-book' business.slug %}">Log in</a> or
+      <a href="{% url 'web-signup' %}">sign up</a> to confirm a slot.
+    </p>
+  {% endif %}
+  <div class="slot-grid">
+    {% for slot in slots %}
+      {% if user.is_authenticated %}
+        <form method="post" action="{% url 'web-book-confirm' business.slug %}" style="margin:0;">
+          {% csrf_token %}
+          <input type="hidden" name="resource" value="{{ resource.id }}" />
+          <input type="hidden" name="service" value="{{ service.id }}" />
+          <input type="hidden" name="start_at" value="{{ slot.start_iso }}" />
+          <input type="hidden" name="idempotency_key" value="{{ slot.idempotency_key }}" />
+          <button type="submit" class="slot-btn">{{ slot.label }}</button>
+        </form>
+      {% else %}
+        <a href="{% url 'web-login' %}?next={% url 'web-book' business.slug %}" class="slot-btn" style="text-align:center;display:block;">
+          {{ slot.label }}
+        </a>
+      {% endif %}
+    {% endfor %}
+  </div>
+{% else %}
+  <p class="muted" style="margin-top:1.2rem;">No free slots available for this date. Try another day or resource.</p>
+{% endif %}

@@ -1,13 +1,15 @@
+from django.contrib import admin
 from django.urls import include, path
-from rest_framework.routers import DefaultRouter
+from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
-from .views import BookingViewSet, BusinessViewSet, ResourceSlotsView
-
-router = DefaultRouter()
-router.register("businesses", BusinessViewSet, basename="business")
-router.register("bookings", BookingViewSet, basename="booking")
+from booking.views import HealthCheckView
 
 urlpatterns = [
-    path("resources/<int:pk>/slots/", ResourceSlotsView.as_view(), name="resource-slots"),
-    path("", include(router.urls)),
+    path("health/", HealthCheckView.as_view(), name="health"),
+    path("admin/", admin.site.urls),
+    path("api/", include("accounts.urls")),
+    path("api/", include("booking.urls")),
+    path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
+    path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="docs"),
+    path("", include("booking.web_urls")),
 ]

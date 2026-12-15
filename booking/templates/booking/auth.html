@@ -1,0 +1,31 @@
+{% extends "booking/base.html" %}
+{% block title %}{% if mode == "login" %}Log in{% else %}Sign up{% endif %} — SlotWise{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:440px;margin:2rem auto;">
+  <h2 style="margin-top:0;">{% if mode == "login" %}Log in to SlotWise{% else %}Create your account{% endif %}</h2>
+  <form method="post">
+    {% csrf_token %}
+    {% if next %}<input type="hidden" name="next" value="{{ next }}" />{% endif %}
+    {% for field in form %}
+      <div style="margin-bottom:0.9rem;">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {{ field.errors }}
+      </div>
+    {% endfor %}
+    {{ form.non_field_errors }}
+    <button type="submit" class="btn" style="width:100%;margin-top:0.5rem;">
+      {% if mode == "login" %}Log in{% else %}Create account{% endif %}
+    </button>
+  </form>
+  <p class="muted" style="text-align:center;margin-top:1rem;margin-bottom:0;">
+    {% if mode == "login" %}
+      New here? <a href="{% url 'web-signup' %}">Sign up</a><br />
+      <small>Demo customer: <code>demo</code> / <code>demo12345</code></small>
+    {% else %}
+      Already have an account? <a href="{% url 'web-login' %}">Log in</a>
+    {% endif %}
+  </p>
+</div>
+{% endblock %}
