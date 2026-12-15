@@ -55,3 +55,36 @@ def test_web_booking_ics_and_cancel_flow(business, resource, service, customer):
     assert cancel.status_code == 200
     booking.refresh_from_db()
     assert booking.status == Booking.Status.CANCELLED
+    
+def test_web_reschedule_flow(business, resource, service, customer):
+    day = future_day()
+    client = Client()
+    client.force_login(customer)
+
+    client.post(
+        f"/book/{business.slug}/confirm/",
+        {
+            "resource": resource.id,
+            "service": service.id,
+            "start_at": at(day, 9).isoformat(),
+            "idempotency_key": "web-resched-1",
+        },
+    )
+    original = Booking.objects.first()
+
+    page = client.get(f"/my-bookings/{original.pk}/reschedule/")
+    assert page.status_code == 200
+
+    slots = client.get(f"/my-bookings/{original.pk}/reschedule/slots/", {"date": day.isoformat()})
+    assert slots.status_code == 200
+    assert "10:00" in slots.content.decode()
+
+    confirm = client.post(
+        f"/my-bookings/{original.pk}/reschedule/confirm/",
+        {"start_at": at(day, 10).isoformat()},
+        follow=True,
+    )
+    assert confirm.status_code == 200
+    original.refresh_from_db()
+    assert original.status == Booking.Status.CANCELLED
+    assert Booking.objects.filter(status=Booking.Status.CONFIRMED).count() == 1

@@ -1,33 +1,94 @@
 {% extends "booking/base.html" %}
-{% block title %}SlotWise — Book Real-Time Slots{% endblock %}
+{% block title %}SlotWise — Real-Time Multi-Venue Booking{% endblock %}
 
 {% block content %}
-<div class="card">
-  <h1 style="margin-top:0;">Real-time booking with zero double-bookings</h1>
-  <p class="muted" style="margin-bottom:0;">
-    Pick a venue below to check live availability powered by HTMX. Overlapping reservations are blocked atomically at the PostgreSQL layer using a <code>TSTZRANGE</code> exclusion constraint.
+<section style="text-align:center;max-width:740px;margin:0.8rem auto 2.4rem;">
+  <span class="eyebrow"><span class="dot-live"></span> PostgreSQL Exclusion Constraint Protected</span>
+  <h1 style="font-size:clamp(1.9rem,4vw,2.75rem);line-height:1.15;letter-spacing:-0.03em;margin:1rem 0 0.8rem;">
+    Book courts, rooms, and studios with zero double-bookings.
+  </h1>
+  <p class="muted" style="font-size:1rem;margin:0 auto 1.4rem;max-width:600px;">
+    Live slot calculation powered by HTMX, atomic rescheduling, instant <code>.ics</code> calendar invites, and database-level concurrency protection verified under 20 simultaneous threads.
   </p>
-</div>
+  <div style="display:flex;justify-content:center;gap:0.7rem;flex-wrap:wrap;">
+    <a href="#venues" class="btn btn-accent">Browse Venues &darr;</a>
+    <a href="/api/docs/" class="btn btn-outline">Explore REST API</a>
+    <a href="/admin/" class="btn btn-outline">Owner Dashboard</a>
+  </div>
+</section>
 
-<h2>Available Venues</h2>
-{% if businesses %}
-  <div class="grid">
-    {% for biz in businesses %}
-      <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;">
-        <div>
-          <h3 style="margin:0 0 0.4rem 0;">{{ biz.name }}</h3>
-          <p class="muted" style="margin:0 0 0.8rem 0;">
-            Timezone: {{ biz.timezone }}<br />
-            Free cancellation up to {{ biz.cancellation_hours }}h before start
-          </p>
-        </div>
-        <a href="{% url 'web-book' biz.slug %}" class="btn" style="text-align:center;">View Live Slots</a>
-      </div>
-    {% endfor %}
+<section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:0.85rem;margin-bottom:2.4rem;">
+  <div class="card" style="padding:1rem 1.15rem;">
+    <div class="muted" style="font-size:0.78rem;text-transform:uppercase;letter-spacing:0.05em;">Active Venues</div>
+    <div style="font-size:1.45rem;font-weight:700;margin-top:0.2rem;">{{ venue_count }} <span class="muted" style="font-size:0.85rem;font-weight:500;">({{ resource_count }} resources)</span></div>
   </div>
-{% else %}
-  <div class="card">
-    <p class="muted">No active venues yet. Create one in <a href="/admin/">Owner Admin</a>.</p>
+  <div class="card" style="padding:1rem 1.15rem;">
+    <div class="muted" style="font-size:0.78rem;text-transform:uppercase;letter-spacing:0.05em;">Conflict Guarantee</div>
+    <div style="font-size:1.05rem;font-weight:600;margin-top:0.35rem;"><code>TSTZRANGE</code> Exclusion</div>
   </div>
-{% endif %}
+  <div class="card" style="padding:1rem 1.15rem;">
+    <div class="muted" style="font-size:0.78rem;text-transform:uppercase;letter-spacing:0.05em;">Calendar &amp; Retries</div>
+    <div style="font-size:1.05rem;font-weight:600;margin-top:0.35rem;">RFC 5545 <code>.ics</code> + Idempotency</div>
+  </div>
+  <div class="card" style="padding:1rem 1.15rem;">
+    <div class="muted" style="font-size:0.78rem;text-transform:uppercase;letter-spacing:0.05em;">Demo Customer Login</div>
+    <div style="font-size:0.95rem;font-weight:600;margin-top:0.35rem;"><code>demo</code> / <code>demo12345</code></div>
+  </div>
+</section>
+
+<section id="venues">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.8rem;margin-bottom:1.1rem;">
+    <div>
+      <h2 style="margin:0;font-size:1.35rem;letter-spacing:-0.02em;">Available Venues</h2>
+      <p class="muted" style="margin:0.15rem 0 0;">Pick a venue to inspect real-time availability and reserve a slot.</p>
+    </div>
+    <div style="width:240px;">
+      <input type="search" id="venue-search" placeholder="Filter venues..." oninput="filterVenues(this.value)" />
+    </div>
+  </div>
+
+  {% if cards %}
+    <div class="venue-grid" id="venue-list">
+      {% for item in cards %}
+        <article class="card venue-card" data-name="{{ item.biz.name|lower }}" style="display:flex;flex-direction:column;justify-content:space-between;gap:1.1rem;">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.5rem;">
+              <h3 style="margin:0;font-size:1.12rem;">{{ item.biz.name }}</h3>
+              {% if item.min_price %}
+                <span class="badge badge-COMPLETED">From ₹{{ item.min_price }}</span>
+              {% endif %}
+            </div>
+            <p class="muted" style="margin:0.45rem 0 0.85rem;font-size:0.86rem;">
+              {{ item.biz.timezone }} &middot; Free cancel up to {{ item.biz.cancellation_hours }}h before
+            </p>
+            <div style="display:flex;flex-wrap:wrap;gap:0.4rem;">
+              {% for res_name in item.sample_resources %}
+                <span class="chip">{{ res_name }}</span>
+              {% endfor %}
+              {% if item.service_count %}
+                <span class="chip">{{ item.service_count }} service{{ item.service_count|pluralize }}</span>
+              {% endif %}
+            </div>
+          </div>
+          <a href="{% url 'web-book' item.biz.slug %}" class="btn btn-accent" style="width:100%;">
+            View Live Slots &rarr;
+          </a>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="card">
+      <p class="muted" style="margin:0;">No active venues yet. Create one in <a href="/admin/">Owner Admin</a>.</p>
+    </div>
+  {% endif %}
+</section>
+
+<script>
+function filterVenues(query) {
+  const q = query.trim().toLowerCase();
+  document.querySelectorAll('.venue-card').forEach(card => {
+    card.style.display = card.dataset.name.includes(q) ? 'flex' : 'none';
+  });
+}
+</script>
 {% endblock %}

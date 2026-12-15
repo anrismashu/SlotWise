@@ -4,73 +4,268 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>{% block title %}SlotWise{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script src="https://unpkg.com/htmx.org@2.0.4"></script>
   <style>
     :root {
-      --bg: #0f172a; --surface: #1e293b; --border: #334155;
-      --text: #f8fafc; --muted: #94a3b8; --accent: #38bdf8;
-      --accent-dark: #0284c7; --green: #22c55e; --red: #ef4444;
+      --bg: #09090b;
+      --surface: #111114;
+      --card: #18181b;
+      --card-hover: #1f1f23;
+      --border: #27272a;
+      --border-strong: #3f3f46;
+      --text: #fafafa;
+      --muted: #a1a1aa;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.12);
+      --green: #10b981;
+      --green-soft: rgba(16, 185, 129, 0.14);
+      --red: #f43f5e;
+      --red-soft: rgba(244, 63, 94, 0.14);
+      --radius: 14px;
     }
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+    body {
+      margin: 0;
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(ellipse 80% 40% at 50% -15%, rgba(56, 189, 248, 0.14), transparent 70%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
     a { color: var(--accent); text-decoration: none; }
     a:hover { text-decoration: underline; }
-    nav { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0.9rem 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
-    .brand { font-weight: 700; font-size: 1.2rem; color: var(--text); letter-spacing: -0.02em; }
-    .brand span { color: var(--accent); }
-    .nav-links { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; font-size: 0.95rem; }
-    .container { max-width: 920px; margin: 2rem auto; padding: 0 1.2rem; }
-    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.4rem; margin-bottom: 1.2rem; }
-    .btn { display: inline-block; background: var(--accent); color: #0f172a; font-weight: 600; border: none; border-radius: 8px; padding: 0.55rem 1rem; cursor: pointer; font-size: 0.92rem; }
-    .btn:hover { background: #7dd3fc; text-decoration: none; }
-    .btn-outline { background: transparent; color: var(--text); border: 1px solid var(--border); }
-    .btn-outline:hover { background: #334155; }
-    .btn-danger { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
-    .btn-danger:hover { background: rgba(239, 68, 68, 0.28); }
-    .muted { color: var(--muted); font-size: 0.9rem; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; }
-    .slot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 0.7rem; margin-top: 1rem; }
-    .slot-btn { width: 100%; background: #0f172a; color: var(--text); border: 1px solid var(--accent); border-radius: 8px; padding: 0.7rem; font-weight: 600; cursor: pointer; transition: 0.15s; }
-    .slot-btn:hover { background: var(--accent); color: #0f172a; }
-    .alert { padding: 0.85rem 1rem; border-radius: 8px; margin-bottom: 1rem; font-size: 0.95rem; }
-    .alert-success { background: rgba(34, 197, 94, 0.15); border: 1px solid rgba(34, 197, 94, 0.4); color: #86efac; }
-    .alert-error { background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.4); color: #fca5a5; }
-    .badge { display: inline-block; padding: 0.2rem 0.55rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
-    .badge-CONFIRMED { background: rgba(34, 197, 94, 0.18); color: #86efac; }
-    .badge-CANCELLED { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
-    .badge-COMPLETED { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; }
-    .badge-NO_SHOW { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
-    label { display: block; font-size: 0.88rem; color: var(--muted); margin-bottom: 0.35rem; }
-    select, input[type="date"], input[type="text"], input[type="email"], input[type="password"] {
-      width: 100%; background: #0f172a; color: var(--text); border: 1px solid var(--border);
-      border-radius: 8px; padding: 0.55rem 0.75rem; font-size: 0.95rem;
+
+    /* Sticky glass navbar */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(9, 9, 11, 0.82);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
     }
-    .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; }
-    .errorlist { color: #fca5a5; list-style: none; padding: 0; margin: 0.3rem 0; font-size: 0.85rem; }
-    footer { text-align: center; padding: 2rem 1rem; color: var(--muted); font-size: 0.85rem; }
+    .nav-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 0.85rem 1.25rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      font-weight: 700;
+      font-size: 1.15rem;
+      color: var(--text);
+      letter-spacing: -0.025em;
+    }
+    .brand:hover { text-decoration: none; }
+    .brand-mark {
+      width: 28px; height: 28px; border-radius: 8px;
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
+      display: inline-flex; align-items: center; justify-content: center;
+      color: #09090b; font-weight: 800; font-size: 0.85rem;
+    }
+    .nav-links {
+      display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap;
+    }
+    .nav-link {
+      color: var(--muted); font-size: 0.9rem; font-weight: 500;
+      padding: 0.42rem 0.72rem; border-radius: 8px; transition: 0.15s;
+    }
+    .nav-link:hover { color: var(--text); background: var(--card); text-decoration: none; }
+    .nav-divider { width: 1px; height: 20px; background: var(--border); margin: 0 0.35rem; }
+
+    /* Layout & Cards */
+    main { flex: 1; width: 100%; max-width: 1080px; margin: 0 auto; padding: 2rem 1.25rem 3.5rem; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+    }
+    .muted { color: var(--muted); font-size: 0.9rem; }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 0.45rem;
+      font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--accent); background: var(--accent-soft);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      padding: 0.28rem 0.68rem; border-radius: 999px;
+    }
+    .dot-live {
+      width: 7px; height: 7px; border-radius: 999px; background: var(--green);
+      box-shadow: 0 0 8px var(--green); display: inline-block;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
+      background: var(--text); color: #09090b; font-weight: 600; font-size: 0.88rem;
+      border: 1px solid transparent; border-radius: 9px; padding: 0.55rem 1rem;
+      cursor: pointer; transition: 0.15s; white-space: nowrap;
+    }
+    .btn:hover { background: #e4e4e7; text-decoration: none; }
+    .btn-accent { background: var(--accent); color: #09090b; }
+    .btn-accent:hover { background: #7dd3fc; }
+    .btn-outline { background: transparent; color: var(--text); border-color: var(--border-strong); }
+    .btn-outline:hover { background: var(--card-hover); border-color: #52525b; }
+    .btn-danger { background: var(--red-soft); color: #fda4af; border-color: rgba(244, 63, 94, 0.35); }
+    .btn-danger:hover { background: rgba(244, 63, 94, 0.25); }
+    .btn-sm { padding: 0.38rem 0.78rem; font-size: 0.83rem; }
+
+    /* Grids & Booking Split Pane (Cal.com style) */
+    .venue-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.15rem; }
+    .split-pane {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    .split-left {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 1.6rem;
+    }
+    .split-right { padding: 1.6rem; }
+    @media (max-width: 820px) {
+      .split-pane { grid-template-columns: 1fr; }
+      .split-left { border-right: none; border-bottom: 1px solid var(--border); }
+    }
+
+    /* Quick 7-day Date Strip */
+    .date-strip {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 0.45rem;
+      margin: 0.6rem 0 1rem;
+    }
+    @media (max-width: 560px) {
+      .date-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    .date-pill {
+      display: flex; flex-direction: column; align-items: center; gap: 0.1rem;
+      padding: 0.55rem 0.25rem; border-radius: 10px;
+      background: var(--surface); border: 1px solid var(--border);
+      color: var(--text); cursor: pointer; transition: 0.15s;
+    }
+    .date-pill:hover { border-color: var(--border-strong); background: var(--card-hover); }
+    .date-pill.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .date-pill .wk { font-size: 0.7rem; text-transform: uppercase; color: var(--muted); }
+    .date-pill.active .wk { color: var(--accent); }
+    .date-pill .num { font-size: 1.05rem; font-weight: 700; }
+
+    /* Slot Cards */
+    .period-title {
+      font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--muted); margin: 1.15rem 0 0.55rem; font-weight: 600;
+    }
+    .slot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 0.55rem; }
+    .slot-btn {
+      width: 100%; background: var(--surface); color: var(--text);
+      border: 1px solid var(--border-strong); border-radius: 9px;
+      padding: 0.62rem 0.5rem; font-weight: 600; font-size: 0.88rem;
+      cursor: pointer; transition: 0.15s; text-align: center; display: block;
+    }
+    .slot-btn:hover {
+      border-color: var(--accent); background: var(--accent); color: #09090b;
+      text-decoration: none; transform: translateY(-1px);
+    }
+
+    /* Segmented toggle (12h/24h & filter tabs) */
+    .segmented {
+      display: inline-flex; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 9px; padding: 3px; gap: 2px;
+    }
+    .seg-btn {
+      background: transparent; color: var(--muted); border: none; border-radius: 7px;
+      padding: 0.3rem 0.7rem; font-size: 0.8rem; font-weight: 600; cursor: pointer;
+    }
+    .seg-btn.active { background: var(--card-hover); color: var(--text); }
+
+    /* Badges & Alerts */
+    .badge { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.22rem 0.6rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
+    .badge-CONFIRMED { background: var(--green-soft); color: #6ee7b7; }
+    .badge-CANCELLED { background: rgba(161, 161, 170, 0.14); color: #a1a1aa; }
+    .badge-COMPLETED { background: var(--accent-soft); color: #7dd3fc; }
+    .badge-NO_SHOW { background: var(--red-soft); color: #fda4af; }
+    .chip { display: inline-block; font-size: 0.76rem; color: var(--muted); background: var(--surface); border: 1px solid var(--border); padding: 0.18rem 0.55rem; border-radius: 6px; }
+    .alert { padding: 0.85rem 1rem; border-radius: 10px; margin-bottom: 1.25rem; font-size: 0.9rem; font-weight: 500; }
+    .alert-success { background: var(--green-soft); border: 1px solid rgba(16, 185, 129, 0.35); color: #6ee7b7; }
+    .alert-error { background: var(--red-soft); border: 1px solid rgba(244, 63, 94, 0.35); color: #fda4af; }
+
+    /* Form Controls */
+    label { display: block; font-size: 0.82rem; font-weight: 500; color: var(--muted); margin-bottom: 0.35rem; }
+    select, input[type="date"], input[type="text"], input[type="email"], input[type="password"], input[type="search"] {
+      width: 100%; background: var(--surface); color: var(--text);
+      border: 1px solid var(--border-strong); border-radius: 9px;
+      padding: 0.58rem 0.78rem; font-size: 0.9rem; font-family: inherit;
+    }
+    select:focus, input:focus { outline: none; border-color: var(--accent); }
+    .errorlist { color: #fda4af; list-style: none; padding: 0; margin: 0.3rem 0; font-size: 0.82rem; }
+
+    /* HTMX loading indicator */
+    .htmx-indicator { display: none; }
+    .htmx-request .htmx-indicator, .htmx-request.htmx-indicator { display: flex; }
+    .loader-row { align-items: center; gap: 0.5rem; color: var(--accent); font-size: 0.86rem; padding: 0.6rem 0; }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 1.4rem 1.25rem;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+    .footer-inner {
+      max-width: 1080px; margin: 0 auto;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.8rem;
+    }
   </style>
 </head>
 <body>
-  <nav>
-    <a href="{% url 'web-home' %}" class="brand">Slot<span>Wise</span></a>
-    <div class="nav-links">
-      <a href="{% url 'web-home' %}">Venues</a>
-      <a href="/api/docs/">Swagger API</a>
-      <a href="/admin/">Owner Admin</a>
-      {% if user.is_authenticated %}
-        <a href="{% url 'web-my-bookings' %}">My Bookings</a>
-        <form method="post" action="{% url 'web-logout' %}" style="display:inline;margin:0;">
-          {% csrf_token %}
-          <button type="submit" class="btn btn-outline" style="padding:0.35rem 0.75rem;">Log out ({{ user.username }})</button>
-        </form>
-      {% else %}
-        <a href="{% url 'web-login' %}" class="btn btn-outline" style="padding:0.35rem 0.75rem;">Log in</a>
-        <a href="{% url 'web-signup' %}" class="btn" style="padding:0.35rem 0.75rem;">Sign up</a>
-      {% endif %}
+  <header>
+    <div class="nav-inner">
+      <a href="{% url 'web-home' %}" class="brand">
+        <span class="brand-mark">S</span>
+        SlotWise
+      </a>
+      <nav class="nav-links">
+        <a href="{% url 'web-home' %}" class="nav-link">Venues</a>
+        {% if user.is_authenticated %}
+          <a href="{% url 'web-my-bookings' %}" class="nav-link">My Bookings</a>
+        {% endif %}
+        <a href="/api/docs/" class="nav-link">API Docs</a>
+        <a href="/admin/" class="nav-link">Owner Admin</a>
+        <span class="nav-divider"></span>
+        {% if user.is_authenticated %}
+          <form method="post" action="{% url 'web-logout' %}" style="display:inline;margin:0;">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline btn-sm">Log out ({{ user.username }})</button>
+          </form>
+        {% else %}
+          <a href="{% url 'web-login' %}" class="btn btn-outline btn-sm">Log in</a>
+          <a href="{% url 'web-signup' %}" class="btn btn-accent btn-sm">Sign up</a>
+        {% endif %}
+      </nav>
     </div>
-  </nav>
+  </header>
 
-  <main class="container">
+  <main>
     {% for message in messages %}
       <div class="alert {% if 'error' in message.tags %}alert-error{% else %}alert-success{% endif %}">
         {{ message }}
@@ -80,7 +275,14 @@
   </main>
 
   <footer>
-    SlotWise &middot; Django + DRF + PostgreSQL Exclusion Constraints &middot; Zero Double-Bookings
+    <div class="footer-inner">
+      <div><strong>SlotWise</strong> &middot; Multi-tenant Booking Platform</div>
+      <div style="display:flex;gap:1.1rem;flex-wrap:wrap;">
+        <a href="/api/docs/">Swagger OpenAPI</a>
+        <a href="/health/">Health Status</a>
+        <a href="/admin/">Owner Portal</a>
+      </div>
+    </div>
   </footer>
 </body>
 </html>

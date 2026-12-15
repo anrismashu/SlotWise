@@ -1,33 +1,50 @@
 {% if error %}
-  <p class="muted" style="margin-top:1rem;">{{ error }}</p>
-{% elif slots %}
-  <h3 style="margin:1.2rem 0 0.3rem 0;">
-    Free slots on {{ selected_day|date:"D, d M Y" }} ({{ business.timezone }})
-  </h3>
-  {% if not user.is_authenticated %}
-    <p class="muted" style="margin:0 0 0.8rem 0;">
-      <a href="{% url 'web-login' %}?next={% url 'web-book' business.slug %}">Log in</a> or
-      <a href="{% url 'web-signup' %}">sign up</a> to confirm a slot.
-    </p>
-  {% endif %}
-  <div class="slot-grid">
-    {% for slot in slots %}
-      {% if user.is_authenticated %}
-        <form method="post" action="{% url 'web-book-confirm' business.slug %}" style="margin:0;">
-          {% csrf_token %}
-          <input type="hidden" name="resource" value="{{ resource.id }}" />
-          <input type="hidden" name="service" value="{{ service.id }}" />
-          <input type="hidden" name="start_at" value="{{ slot.start_iso }}" />
-          <input type="hidden" name="idempotency_key" value="{{ slot.idempotency_key }}" />
-          <button type="submit" class="slot-btn">{{ slot.label }}</button>
-        </form>
-      {% else %}
-        <a href="{% url 'web-login' %}?next={% url 'web-book' business.slug %}" class="slot-btn" style="text-align:center;display:block;">
-          {{ slot.label }}
-        </a>
-      {% endif %}
-    {% endfor %}
+  <div style="padding:1.5rem;border:1px dashed var(--border-strong);border-radius:12px;text-align:center;" class="muted">
+    {{ error }}
   </div>
+{% elif grouped_slots %}
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;padding-bottom:0.65rem;border-bottom:1px solid var(--border);">
+    <div>
+      <strong>{{ selected_day|date:"l, d M Y" }}</strong>
+      <span class="muted"> &middot; {{ resource.name }} &middot; ₹{{ price_display }}</span>
+    </div>
+    <span class="badge badge-CONFIRMED">{{ slot_count }} free slot{{ slot_count|pluralize }}</span>
+  </div>
+
+  {% if not user.is_authenticated %}
+    <div style="margin-top:0.85rem;padding:0.7rem 0.9rem;border-radius:9px;background:var(--accent-soft);border:1px solid rgba(56,189,248,0.25);font-size:0.85rem;">
+      <a href="{% url 'web-login' %}?next={% url 'web-book' business.slug %}"><strong>Log in</strong></a>
+      or <a href="{% url 'web-signup' %}"><strong>sign up</strong></a> to lock in a slot in one click.
+    </div>
+  {% endif %}
+
+  {% for period, slots in grouped_slots %}
+    <div class="period-title">{{ period }}</div>
+    <div class="slot-grid">
+      {% for slot in slots %}
+        {% if user.is_authenticated %}
+          <form method="post"
+                action="{% url 'web-book-confirm' business.slug %}"
+                style="margin:0;"
+                onsubmit="return confirm('Confirm {{ service.name }} on {{ resource.name }} ({{ slot.range_label }}) for ₹{{ price_display }}?');">
+            {% csrf_token %}
+            <input type="hidden" name="resource" value="{{ resource.id }}" />
+            <input type="hidden" name="service" value="{{ service.id }}" />
+            <input type="hidden" name="start_at" value="{{ slot.start_iso }}" />
+            <input type="hidden" name="idempotency_key" value="{{ slot.idempotency_key }}" />
+            <button type="submit" class="slot-btn" title="{{ slot.range_label }}">{{ slot.label }}</button>
+          </form>
+        {% else %}
+          <a href="{% url 'web-login' %}?next={% url 'web-book' business.slug %}" class="slot-btn" title="{{ slot.range_label }}">
+            {{ slot.label }}
+          </a>
+        {% endif %}
+      {% endfor %}
+    </div>
+  {% endfor %}
 {% else %}
-  <p class="muted" style="margin-top:1.2rem;">No free slots available for this date. Try another day or resource.</p>
+  <div style="padding:2rem 1.25rem;border:1px dashed var(--border-strong);border-radius:12px;text-align:center;">
+    <div style="font-weight:600;margin-bottom:0.3rem;">No free slots on {{ selected_day|date:"D, d M Y" }}</div>
+    <div class="muted">This resource may be fully booked, closed for a holiday, or past today's operating hours. Try another date or resource.</div>
+  </div>
 {% endif %}

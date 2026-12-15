@@ -1,0 +1,80 @@
+{% extends "booking/base.html" %}
+{% block title %}Reschedule Booking — SlotWise{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:1rem;">
+  <a href="{% url 'web-my-bookings' %}" class="muted">&larr; Back to My Bookings</a>
+</div>
+
+<div class="split-pane">
+  <aside class="split-left">
+    <span class="eyebrow" style="margin-bottom:0.75rem;">Atomic Reschedule</span>
+    <h1 style="margin:0.2rem 0 0.4rem;font-size:1.35rem;">Move your reservation</h1>
+    <p class="muted" style="font-size:0.86rem;margin-bottom:1.1rem;">
+      Your old slot is only released if the new slot is successfully claimed inside a single PostgreSQL transaction.
+    </p>
+    <div style="padding:0.9rem;border-radius:10px;background:var(--card);border:1px solid var(--border);font-size:0.88rem;margin-bottom:1.1rem;">
+      <div style="font-weight:600;">{{ business.name }}</div>
+      <div class="muted">{{ booking.service.name }} &middot; {{ booking.resource.name }}</div>
+      <div style="margin-top:0.4rem;color:var(--accent);">Current: {{ current_local }}</div>
+    </div>
+
+    <form id="reschedule-form"
+          hx-get="{% url 'web-booking-reschedule-slots' booking.pk %}"
+          hx-trigger="load, change"
+          hx-target="#reschedule-slots"
+          hx-indicator="#reschedule-loading">
+      <label for="date">Pick a new date</label>
+      <input id="date" type="date" name="date" value="{{ default_date }}" min="{{ min_date }}" onchange="syncDatePills(this.value)" />
+      <input type="hidden" id="fmt-input" name="fmt" value="24" />
+    </form>
+  </aside>
+
+  <section class="split-right">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.6rem;">
+      <h2 style="margin:0;font-size:1.05rem;">Available new times</h2>
+      <div class="segmented">
+        <button type="button" class="seg-btn active" id="btn-24h" onclick="setTimeFormat('24')">24h</button>
+        <button type="button" class="seg-btn" id="btn-12h" onclick="setTimeFormat('12')">12h</button>
+      </div>
+    </div>
+
+    <div class="date-strip">
+      {% for d in quick_dates %}
+        <button type="button"
+                class="date-pill {% if d.is_default %}active{% endif %}"
+                data-date="{{ d.iso }}"
+                onclick="pickQuickDate('{{ d.iso }}')">
+          <span class="wk">{{ d.weekday }}</span>
+          <span class="num">{{ d.day_num }}</span>
+          <span class="wk">{{ d.month }}</span>
+        </button>
+      {% endfor %}
+    </div>
+
+    <div id="reschedule-loading" class="htmx-indicator loader-row">
+      <span>Checking live slots...</span>
+    </div>
+    <div id="reschedule-slots"></div>
+  </section>
+</div>
+
+<script>
+function pickQuickDate(isoDate) {
+  document.getElementById('date').value = isoDate;
+  syncDatePills(isoDate);
+  htmx.trigger('#reschedule-form', 'change');
+}
+function syncDatePills(isoDate) {
+  document.querySelectorAll('.date-pill').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.date === isoDate);
+  });
+}
+function setTimeFormat(fmt) {
+  document.getElementById('fmt-input').value = fmt;
+  document.getElementById('btn-24h').classList.toggle('active', fmt === '24');
+  document.getElementById('btn-12h').classList.toggle('active', fmt === '12');
+  htmx.trigger('#reschedule-form', 'change');
+}
+</script>
+{% endblock %}

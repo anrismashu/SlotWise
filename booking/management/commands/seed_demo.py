@@ -6,9 +6,48 @@ from django.core.management.base import BaseCommand
 from accounts.models import User
 from booking.models import AvailabilityRule, Business, Resource, Service
 
+DEMO_VENUES = [
+    {
+        "slug": "smash-badminton",
+        "name": "Smash Badminton Club",
+        "timezone": "Asia/Kolkata",
+        "cancellation_hours": 4,
+        "services": [
+            ("1 hour court", 60, 40000),
+            ("30 min practice", 30, 22000),
+        ],
+        "resources": ["Court 1", "Court 2"],
+        "hours": (time(6), time(22)),
+    },
+    {
+        "slug": "apex-focus-studios",
+        "name": "Apex Focus Studios",
+        "timezone": "Asia/Kolkata",
+        "cancellation_hours": 6,
+        "services": [
+            ("Studio session (1 hr)", 60, 80000),
+            ("Deep-work block (2 hr)", 120, 145000),
+        ],
+        "resources": ["Podcast Room A", "Boardroom B"],
+        "hours": (time(9), time(21)),
+    },
+    {
+        "slug": "crown-grooming-lounge",
+        "name": "Crown Grooming Lounge",
+        "timezone": "Asia/Kolkata",
+        "cancellation_hours": 2,
+        "services": [
+            ("Precision Haircut", 30, 35000),
+            ("Haircut + Beard Styling", 60, 65000),
+        ],
+        "resources": ["Chair 1 — Arjun", "Chair 2 — Maya"],
+        "hours": (time(10), time(20)),
+    },
+]
+
 
 class Command(BaseCommand):
-    help = "Create demo data and a 'Business Owners' group. DEMO ONLY: never run in production."
+    help = "Create multi-venue demo data and a 'Business Owners' group."
 
     def handle(self, *args, **options):
         group, _ = Group.objects.get_or_create(name="Business Owners")
@@ -25,18 +64,31 @@ class Command(BaseCommand):
             customer.set_password("demo12345")
             customer.save()
 
-        biz, _ = Business.objects.get_or_create(
-            slug="smash-badminton",
-            defaults={"owner": owner, "name": "Smash Badminton Club", "timezone": "Asia/Kolkata", "cancellation_hours": 4},
-        )
-        Service.objects.get_or_create(business=biz, name="1 hour court", defaults={"duration_minutes": 60, "price_paise": 40000})
-        Service.objects.get_or_create(business=biz, name="30 min practice", defaults={"duration_minutes": 30, "price_paise": 22000})
-        for name in ("Court 1", "Court 2"):
-            court, _ = Resource.objects.get_or_create(business=biz, name=name)
-            if not court.rules.exists():
-                for weekday in range(7):
-                    AvailabilityRule.objects.create(resource=court, weekday=weekday, start_time=time(6), end_time=time(22))
+        for venue in DEMO_VENUES:
+            biz, _ = Business.objects.get_or_create(
+                slug=venue["slug"],
+                defaults={
+                    "owner": owner,
+                    "name": venue["name"],
+                    "timezone": venue["timezone"],
+                    "cancellation_hours": venue["cancellation_hours"],
+                },
+            )
+            for svc_name, duration, price in venue["services"]:
+                Service.objects.get_or_create(
+                    business=biz,
+                    name=svc_name,
+                    defaults={"duration_minutes": duration, "price_paise": price},
+                )
+            open_time, close_time = venue["hours"]
+            for res_name in venue["resources"]:
+                res, _ = Resource.objects.get_or_create(business=biz, name=res_name)
+                if not res.rules.exists():
+                    for weekday in range(7):
+                        AvailabilityRule.objects.create(
+                            resource=res, weekday=weekday, start_time=open_time, end_time=close_time
+                        )
 
-        self.stdout.write(self.style.SUCCESS("Demo data ready."))
+        self.stdout.write(self.style.SUCCESS("Multi-venue demo data ready (3 businesses)."))
         self.stdout.write("Owner (admin):  owner / owner12345   -> /admin/")
-        self.stdout.write("Customer (API): demo / demo12345     -> POST /api/auth/token/")
+        self.stdout.write("Customer (web): demo / demo12345     -> /login/")

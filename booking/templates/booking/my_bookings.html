@@ -2,36 +2,56 @@
 {% block title %}My Bookings — SlotWise{% endblock %}
 
 {% block content %}
-<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
-  <h1 style="margin:0;">My Bookings</h1>
-  <a href="{% url 'web-home' %}" class="btn">Book Another Slot</a>
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:1.4rem;">
+  <div>
+    <h1 style="margin:0;font-size:1.6rem;letter-spacing:-0.02em;">My Bookings</h1>
+    <p class="muted" style="margin:0.2rem 0 0;">Manage reservations, reschedule atomically, or export calendar invites.</p>
+  </div>
+  <a href="{% url 'web-home' %}" class="btn btn-accent">+ Book New Slot</a>
+</div>
+
+<div style="margin-bottom:1.25rem;">
+  <div class="segmented">
+    <a href="{% url 'web-my-bookings' %}" class="seg-btn {% if status_filter == 'all' %}active{% endif %}">All ({{ total_count }})</a>
+    <a href="{% url 'web-my-bookings' %}?status=confirmed" class="seg-btn {% if status_filter == 'confirmed' %}active{% endif %}">Confirmed ({{ confirmed_count }})</a>
+    <a href="{% url 'web-my-bookings' %}?status=cancelled" class="seg-btn {% if status_filter == 'cancelled' %}active{% endif %}">Cancelled ({{ cancelled_count }})</a>
+  </div>
 </div>
 
 {% if items %}
-  {% for item in items %}
-    <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
-      <div>
-        <div style="display:flex;align-items:center;gap:0.6rem;margin-bottom:0.3rem;">
-          <strong>{{ item.obj.resource.business.name }}</strong>
-          <span class="badge badge-{{ item.obj.status }}">{{ item.obj.get_status_display }}</span>
+  <div style="display:flex;flex-direction:column;gap:0.9rem;">
+    {% for item in items %}
+      <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
+        <div>
+          <div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;margin-bottom:0.35rem;">
+            <strong style="font-size:1.05rem;">{{ item.obj.resource.business.name }}</strong>
+            <span class="badge badge-{{ item.obj.status }}">{{ item.obj.get_status_display }}</span>
+            <span class="chip">₹{{ item.price_display }}</span>
+          </div>
+          <div style="font-size:0.95rem;font-weight:500;">{{ item.obj.service.name }} &middot; {{ item.obj.resource.name }}</div>
+          <div class="muted" style="margin-top:0.2rem;">{{ item.local_date }} &middot; {{ item.local_time }} ({{ item.timezone }})</div>
         </div>
-        <div>{{ item.obj.service.name }} &middot; {{ item.obj.resource.name }}</div>
-        <div class="muted">{{ item.local_date }} &middot; {{ item.local_time }} ({{ item.timezone }}) &middot; ₹{{ item.price_display }}</div>
+        <div style="display:flex;gap:0.55rem;flex-wrap:wrap;">
+          <a href="{% url 'web-booking-ics' item.obj.pk %}" class="btn btn-outline btn-sm">Download .ics</a>
+          {% if item.obj.status == "CONFIRMED" %}
+            <a href="{% url 'web-booking-reschedule' item.obj.pk %}" class="btn btn-outline btn-sm">Reschedule</a>
+            <form method="post"
+                  action="{% url 'web-booking-cancel' item.obj.pk %}"
+                  style="margin:0;"
+                  onsubmit="return confirm('Cancel this booking and release the slot?');">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-danger btn-sm">Cancel</button>
+            </form>
+          {% endif %}
+        </div>
       </div>
-      <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
-        <a href="{% url 'web-booking-ics' item.obj.pk %}" class="btn btn-outline">Download .ics</a>
-        {% if item.obj.status == "CONFIRMED" %}
-          <form method="post" action="{% url 'web-booking-cancel' item.obj.pk %}" style="margin:0;">
-            {% csrf_token %}
-            <button type="submit" class="btn btn-danger">Cancel</button>
-          </form>
-        {% endif %}
-      </div>
-    </div>
-  {% endfor %}
+    {% endfor %}
+  </div>
 {% else %}
-  <div class="card">
-    <p class="muted" style="margin:0;">You haven't made any bookings yet. <a href="{% url 'web-home' %}">Browse venues</a> to reserve your first slot.</p>
+  <div class="card" style="text-align:center;padding:2.4rem 1.5rem;">
+    <div style="font-weight:600;margin-bottom:0.4rem;">No bookings match this view</div>
+    <p class="muted" style="margin:0 0 1.2rem;">Explore active venues to book your next court, studio, or appointment.</p>
+    <a href="{% url 'web-home' %}" class="btn btn-accent">Browse Venues</a>
   </div>
 {% endif %}
 {% endblock %}

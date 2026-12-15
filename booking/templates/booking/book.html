@@ -2,46 +2,105 @@
 {% block title %}Book {{ business.name }} — SlotWise{% endblock %}
 
 {% block content %}
-<div class="card">
-  <a href="{% url 'web-home' %}" class="muted">&larr; All venues</a>
-  <h1 style="margin:0.4rem 0;">{{ business.name }}</h1>
-  <p class="muted" style="margin:0;">
-    All times shown in <strong>{{ business.timezone }}</strong> &middot;
-    Free cancellation up to {{ business.cancellation_hours }} hours before start.
-  </p>
+<div style="margin-bottom:1rem;">
+  <a href="{% url 'web-home' %}" class="muted">&larr; Back to all venues</a>
 </div>
 
-<div class="card">
-  <form id="slot-picker-form"
-        hx-get="{% url 'web-book-slots' business.slug %}"
-        hx-trigger="load, change"
-        hx-target="#slots-container"
-        hx-indicator="#slots-loading">
-    <div class="form-row">
-      <div>
-        <label for="service">Service</label>
+<div class="split-pane">
+  <!-- Left panel: Venue details & selectors -->
+  <aside class="split-left">
+    <span class="eyebrow" style="margin-bottom:0.75rem;"><span class="dot-live"></span> Live Availability</span>
+    <h1 style="margin:0.2rem 0 0.4rem;font-size:1.45rem;letter-spacing:-0.02em;">{{ business.name }}</h1>
+    <p class="muted" style="margin:0 0 1.25rem;font-size:0.86rem;">
+      Times shown in <strong>{{ business.timezone }}</strong>.<br />
+      Free cancellation &amp; rescheduling up to <strong>{{ business.cancellation_hours }} hours</strong> before start.
+    </p>
+
+    <form id="slot-picker-form"
+          hx-get="{% url 'web-book-slots' business.slug %}"
+          hx-trigger="load, change"
+          hx-target="#slots-container"
+          hx-indicator="#slots-loading">
+
+      <div style="margin-bottom:1rem;">
+        <label for="service">1. Choose Service</label>
         <select id="service" name="service">
           {% for svc in services %}
-            <option value="{{ svc.id }}">{{ svc.name }} ({{ svc.duration_minutes }} min — ₹{{ svc.price_display }})</option>
+            <option value="{{ svc.id }}">{{ svc.name }} · {{ svc.duration_minutes }}m · ₹{{ svc.price_display }}</option>
           {% endfor %}
         </select>
       </div>
-      <div>
-        <label for="resource">Resource</label>
+
+      <div style="margin-bottom:1rem;">
+        <label for="resource">2. Choose Resource</label>
         <select id="resource" name="resource">
           {% for res in resources %}
             <option value="{{ res.id }}">{{ res.name }}</option>
           {% endfor %}
         </select>
       </div>
-      <div>
-        <label for="date">Date</label>
-        <input id="date" type="date" name="date" value="{{ default_date }}" />
+
+      <div style="margin-bottom:1rem;">
+        <label for="date">3. Or Pick Any Date</label>
+        <input id="date" type="date" name="date" value="{{ default_date }}" min="{{ min_date }}" onchange="syncDatePills(this.value)" />
+      </div>
+
+      <input type="hidden" id="fmt-input" name="fmt" value="24" />
+    </form>
+
+    <div style="margin-top:1.4rem;padding-top:1.1rem;border-top:1px solid var(--border);font-size:0.8rem;" class="muted">
+      <strong>Pay at venue</strong> &middot; Instant confirmation + <code>.ics</code> calendar invite included.
+    </div>
+  </aside>
+
+  <!-- Right panel: 7-day strip, 12h/24h switch, grouped HTMX slots -->
+  <section class="split-right">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.6rem;">
+      <h2 style="margin:0;font-size:1.05rem;">Select a date &amp; time</h2>
+      <div class="segmented" role="group" aria-label="Time format">
+        <button type="button" class="seg-btn active" id="btn-24h" onclick="setTimeFormat('24')">24h</button>
+        <button type="button" class="seg-btn" id="btn-12h" onclick="setTimeFormat('12')">12h</button>
       </div>
     </div>
-  </form>
 
-  <p id="slots-loading" class="htmx-indicator muted" style="margin-top:1rem;">Checking live availability...</p>
-  <div id="slots-container"></div>
+    <div class="date-strip" id="quick-date-strip">
+      {% for d in quick_dates %}
+        <button type="button"
+                class="date-pill {% if d.is_default %}active{% endif %}"
+                data-date="{{ d.iso }}"
+                onclick="pickQuickDate('{{ d.iso }}')">
+          <span class="wk">{{ d.weekday }}</span>
+          <span class="num">{{ d.day_num }}</span>
+          <span class="wk">{{ d.month }}</span>
+        </button>
+      {% endfor %}
+    </div>
+
+    <div id="slots-loading" class="htmx-indicator loader-row">
+      <span>Checking live slots from PostgreSQL...</span>
+    </div>
+
+    <div id="slots-container"></div>
+  </section>
 </div>
+
+<script>
+function pickQuickDate(isoDate) {
+  const input = document.getElementById('date');
+  input.value = isoDate;
+  syncDatePills(isoDate);
+  htmx.trigger('#slot-picker-form', 'change');
+}
+function syncDatePills(isoDate) {
+  document.querySelectorAll('.date-pill').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.date === isoDate);
+  });
+}
+function setTimeFormat(fmt) {
+  document.getElementById('fmt-input').value = fmt;
+  document.getElementById('btn-24h').classList.toggle('active', fmt === '24');
+  document.getElementById('btn-12h').classList.toggle('active', fmt === '12');
+  htmx.trigger('#slot-picker-form', 'change');
+}
+</script>
 {% endblock %}

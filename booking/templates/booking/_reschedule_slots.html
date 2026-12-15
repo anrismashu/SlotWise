@@ -1,0 +1,27 @@
+{% if error %}
+  <p class="muted">{{ error }}</p>
+{% elif grouped_slots %}
+  <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:0.65rem;border-bottom:1px solid var(--border);">
+    <strong>{{ selected_day|date:"l, d M Y" }}</strong>
+    <span class="badge badge-CONFIRMED">{{ slot_count }} option{{ slot_count|pluralize }}</span>
+  </div>
+  {% for period, slots in grouped_slots %}
+    <div class="period-title">{{ period }}</div>
+    <div class="slot-grid">
+      {% for slot in slots %}
+        <form method="post"
+              action="{% url 'web-booking-reschedule-confirm' booking.pk %}"
+              style="margin:0;"
+              onsubmit="return confirm('Move booking to {{ slot.range_label }} on {{ selected_day|date:'D, d M Y' }}?');">
+          {% csrf_token %}
+          <input type="hidden" name="start_at" value="{{ slot.start_iso }}" />
+          <button type="submit" class="slot-btn" title="{{ slot.range_label }}">{{ slot.label }}</button>
+        </form>
+      {% endfor %}
+    </div>
+  {% endfor %}
+{% else %}
+  <div style="padding:1.8rem;border:1px dashed var(--border-strong);border-radius:12px;text-align:center;" class="muted">
+    No alternative slots available on {{ selected_day|date:"D, d M Y" }}. Try another date.
+  </div>
+{% endif %}
