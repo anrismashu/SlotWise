@@ -1,0 +1,33 @@
+{% extends "booking/base.html" %}
+{% block title %}SlotWise — Book Real-Time Slots{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h1 style="margin-top:0;">Real-time booking with zero double-bookings</h1>
+  <p class="muted" style="margin-bottom:0;">
+    Pick a venue below to check live availability powered by HTMX. Overlapping reservations are blocked atomically at the PostgreSQL layer using a <code>TSTZRANGE</code> exclusion constraint.
+  </p>
+</div>
+
+<h2>Available Venues</h2>
+{% if businesses %}
+  <div class="grid">
+    {% for biz in businesses %}
+      <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;">
+        <div>
+          <h3 style="margin:0 0 0.4rem 0;">{{ biz.name }}</h3>
+          <p class="muted" style="margin:0 0 0.8rem 0;">
+            Timezone: {{ biz.timezone }}<br />
+            Free cancellation up to {{ biz.cancellation_hours }}h before start
+          </p>
+        </div>
+        <a href="{% url 'web-book' biz.slug %}" class="btn" style="text-align:center;">View Live Slots</a>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="card">
+    <p class="muted">No active venues yet. Create one in <a href="/admin/">Owner Admin</a>.</p>
+  </div>
+{% endif %}
+{% endblock %}
