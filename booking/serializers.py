@@ -47,3 +47,7 @@ class BookingCreateSerializer(serializers.Serializer):
 class SlotQuerySerializer(serializers.Serializer):
     service = serializers.IntegerField(help_text="Service id")
     date = serializers.DateField(help_text="Local date at the business, YYYY-MM-DD")
+
+
+class BookingRescheduleSerializer(serializers.Serializer):
+    start_at = serializers.DateTimeField(help_text="New ISO 8601 start time with offset")

@@ -101,12 +101,18 @@ class Booking(models.Model):
     price_paise = models.PositiveIntegerField(default=0)  # snapshot of the price at booking time
     created_at = models.DateTimeField(auto_now_add=True)
     cancelled_at = models.DateTimeField(null=True, blank=True)
+    idempotency_key = models.CharField(max_length=128, null=True, blank=True)
 
     class Meta:
         ordering = ["start_at"]
         indexes = [models.Index(fields=["resource", "start_at"])]
         constraints = [
             models.CheckConstraint(condition=Q(end_at__gt=F("start_at")), name="booking_end_after_start"),
+            models.UniqueConstraint(
+                fields=["customer", "idempotency_key"],
+                condition=Q(idempotency_key__isnull=False),
+                name="booking_customer_idempotency_key",
+            ),
             # The heart of the project: the DATABASE refuses overlapping bookings for the same
             # resource, even if two requests arrive at the exact same moment.
             ExclusionConstraint(
@@ -118,6 +124,5 @@ class Booking(models.Model):
                 condition=~Q(status="CANCELLED"),
             ),
         ]
-
     def __str__(self):
         return f"{self.resource.name} {self.start_at:%Y-%m-%d %H:%M} ({self.status})"
